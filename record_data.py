@@ -11,6 +11,9 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timedelta
 
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 import serial
 from serial.tools import list_ports
 
@@ -525,6 +528,160 @@ def save_trial(records, trial_id, diagnostics):
 
 
 # ==========================================================
+# PLOT TRIAL DATA
+# ==========================================================
+
+def plot_trial(records, trial_id, active_gesture=None):
+    """
+    Plots multi-channel EMG signals and activation regions for the trial that was just recorded.
+    """
+    if not records:
+        print("[!] No records available to plot.")
+        return
+
+    print(f"\n[+] Generating instant plot for Trial {trial_id}...")
+    try:
+        trial_df = pd.DataFrame(records)
+
+        # Normalize column names for easier indexing
+        trial_df.columns = [c.strip() for c in trial_df.columns]
+
+        # Convert key columns to numeric
+        numeric_cols = ["Elapsed_ms", "Label"] + [
+            col for col in trial_df.columns if "EMG" in col
+        ]
+        for col in numeric_cols:
+            if col in trial_df.columns:
+                trial_df[col] = pd.to_numeric(trial_df[col], errors="coerce")
+
+        # Sort chronologically to prevent line zig-zagging
+        trial_df = trial_df.sort_values("Elapsed_ms").reset_index(drop=True)
+
+        # Identify EMG channels available dynamically (up to 3 channels)
+        channels = []
+        for i in range(1, 4):
+            raw_col = f"Raw_EMG{i}"
+            clean_col = f"Clean_EMG{i}"
+            if raw_col in trial_df.columns or clean_col in trial_df.columns:
+                channels.append((i, raw_col, clean_col))
+
+        gesture_info = f" ({active_gesture})" if active_gesture else ""
+
+        if not channels:
+            # Try plotting single EMG if that's what's available
+            emg_col = (
+                "EMG"
+                if "EMG" in trial_df.columns
+                else (
+                    "Clean_EMG"
+                    if "Clean_EMG" in trial_df.columns
+                    else None
+                )
+            )
+            if emg_col:
+                fig, ax = plt.subplots(figsize=(14, 6))
+                ax.plot(
+                    trial_df["Elapsed_ms"],
+                    trial_df[emg_col],
+                    label=emg_col,
+                    color="#1f77b4",
+                )
+                if "Label" in trial_df.columns:
+                    is_active = trial_df["Label"] == 1
+                    if is_active.any():
+                        ax.fill_between(
+                            trial_df["Elapsed_ms"],
+                            ax.get_ylim()[0],
+                            ax.get_ylim()[1],
+                            where=is_active,
+                            color="royalblue",
+                            alpha=0.15,
+                            label="Active (Label=1)",
+                        )
+                ax.set_title(
+                    f"Trial {trial_id} EMG Signal{gesture_info}",
+                    fontsize=12,
+                    fontweight="bold",
+                )
+                ax.set_xlabel("Elapsed Time (ms)")
+                ax.set_ylabel("Amplitude")
+                ax.legend(loc="upper right")
+                ax.grid(True, linestyle=":", alpha=0.6)
+                plt.tight_layout()
+                fig_filename = f"trial_{trial_id}.png"
+                plt.savefig(fig_filename, dpi=120)
+                print(f"[+] Trial plot saved: {fig_filename}")
+                plt.show()
+                plt.close("all")
+        else:
+            # Plot multi-channel layout
+            fig, axes = plt.subplots(
+                len(channels), 1, figsize=(15, 3.5 * len(channels)), sharex=True
+            )
+            if len(channels) == 1:
+                axes = [axes]
+
+            colors = ["tab:blue", "tab:orange", "tab:green"]
+
+            for idx, (ch_num, raw_col, clean_col) in enumerate(channels):
+                ax = axes[idx]
+
+                if raw_col in trial_df.columns:
+                    ax.plot(
+                        trial_df["Elapsed_ms"],
+                        trial_df[raw_col],
+                        color=colors[idx % len(colors)],
+                        alpha=0.45,
+                        label=f"Raw EMG {ch_num}",
+                    )
+                if clean_col in trial_df.columns and trial_df[clean_col].notna().any():
+                    ax.plot(
+                        trial_df["Elapsed_ms"],
+                        trial_df[clean_col],
+                        color="black",
+                        linewidth=1.1,
+                        label=f"Clean EMG {ch_num}",
+                    )
+
+                # Highlight active regions
+                if "Label" in trial_df.columns:
+                    is_active = trial_df["Label"] == 1
+                    if is_active.any():
+                        blocks = (is_active != is_active.shift()).cumsum()
+                        for _, group in trial_df[is_active].groupby(blocks):
+                            ax.axvspan(
+                                group["Elapsed_ms"].iloc[0],
+                                group["Elapsed_ms"].iloc[-1],
+                                color="royalblue",
+                                alpha=0.15,
+                            )
+
+                ax.set_title(
+                    f"EMG Channel {ch_num}", fontsize=11, fontweight="bold"
+                )
+                ax.set_ylabel("Amplitude")
+                ax.legend(loc="upper right")
+                ax.grid(True, linestyle=":", alpha=0.5)
+
+            axes[-1].set_xlabel("Elapsed Time (ms)")
+            plt.suptitle(
+                f"Trial {trial_id} Multi-Channel EMG Analysis{gesture_info} (Sorted Timeline)",
+                fontsize=14,
+                fontweight="bold",
+            )
+            plt.tight_layout()
+            fig_filename = f"trial_{trial_id}.png"
+            plt.savefig(fig_filename, dpi=120)
+            print(f"[+] Trial plot saved: {fig_filename}")
+            plt.show()
+            plt.close("all")
+
+    except Exception as exc:
+        print(f"[!] Warning: Could not display plot for Trial {trial_id}: {exc}")
+        plt.close("all")
+
+
+# ==========================================================
 # RECORD ONE TRIAL
 # ==========================================================
 
@@ -787,6 +944,9 @@ def record_session(trial_id):
         print("Reader error:", stats["reader_error"])
 
     local_filename = save_trial(records, trial_id, diagnostics)
+
+    # Instantly plot the sample that was just recorded
+    plot_trial(records, trial_id, active_gesture)
 
     # Upload to Google Sheets
     print("\nUploading data to Google Sheets...")

@@ -1,8 +1,11 @@
 {
   "completed_files": [
-    "new new sample/trial_38.csv"
+    "new new sample/trial_38.csv",
+    "new new sample/trial_39.csv",
+    "new new sample/trial_40.csv",
+    "new new sample/trial_41.csv"
   ],
-  "current_file": null,
-  "current_offset": 0,
-  "total_rows_uploaded": 13836
+  "current_file": "new new sample/trial_42.csv",
+  "current_offset": 10000,
+  "total_rows_uploaded": 67274
 }

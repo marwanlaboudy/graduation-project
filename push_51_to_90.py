@@ -27,10 +27,6 @@ HEADERS = [
     "Clean_EMG2",
     "Raw_EMG3",
     "Clean_EMG3",
-    "AX", "AY", "AZ",
-    "GX", "GY", "GZ",
-    "Sequence",
-    "ESP32_Timestamp_us",
 ]
 
 PROGRESS_FILE = "push_51_to_90_progress.json"
@@ -112,14 +108,6 @@ def upload_trial_file(csv_path, start_offset=0, batch_size=2500):
     df["Raw_EMG1"] = df["Raw_EMG1"].astype(int)
     df["Raw_EMG2"] = df["Raw_EMG2"].astype(int)
     df["Raw_EMG3"] = df["Raw_EMG3"].astype(int)
-    df["AX"] = df["AX"].astype(float)
-    df["AY"] = df["AY"].astype(float)
-    df["AZ"] = df["AZ"].astype(float)
-    df["GX"] = df["GX"].astype(float)
-    df["GY"] = df["GY"].astype(float)
-    df["GZ"] = df["GZ"].astype(float)
-    df["Sequence"] = df["Sequence"].astype(int)
-    df["ESP32_Timestamp_us"] = df["ESP32_Timestamp_us"].astype(int)
     
     records = df.fillna("").to_dict(orient="records")
     total_rows = len(records)

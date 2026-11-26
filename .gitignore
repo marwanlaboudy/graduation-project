@@ -18,3 +18,4 @@ __pycache__/
 # (Tracked as compressed .zip instead to stay under GitHub's 100MB limit)
 *.backup.csv
 new new sample/wristband_master_trials.csv
+wristband_master_trials.csv

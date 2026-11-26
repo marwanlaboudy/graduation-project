@@ -1,0 +1,20 @@
+# Virtual environment
+.venv/
+venv/
+ENV/
+env/
+
+# macOS system files
+.DS_Store
+._*
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+
+# GitHub >100MB file limit exclusions
+# (Tracked as compressed .zip instead to stay under GitHub's 100MB limit)
+*.backup.csv
+new new sample/wristband_master_trials.csv

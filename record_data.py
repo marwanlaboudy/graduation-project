@@ -26,6 +26,8 @@ BAUD = 921600
 
 TARGET_SAMPLE_RATE = 2000
 
+UPLOAD_TO_GOOGLE_SHEETS = False  # Disabled: trials are saved locally to CSV
+
 GOOGLE_SCRIPT_URL = (
     "https://script.google.com/macros/s/"
     "AKfycbyt6pNPfMxnHiz5Luosd8oFrZiklucMLHdayXJ2gUXPsP6RdlAp-HViLdwX-3ieBrOSfg/exec"
@@ -949,14 +951,17 @@ def record_session(trial_id):
     plot_trial(records, trial_id, active_gesture)
 
     # Upload to Google Sheets
-    print("\nUploading data to Google Sheets...")
-    try:
-        uploaded = upload_in_batches(records, batch_size=5000)
-        print(f"[+] Google Sheets upload successful: {uploaded} rows.")
-    except Exception as exc:
-        print("[-] Google Sheets upload failed:")
-        print(exc)
-        print("[!] Local files are preserved:", local_filename, MASTER_FILE)
+    if UPLOAD_TO_GOOGLE_SHEETS:
+        print("\nUploading data to Google Sheets...")
+        try:
+            uploaded = upload_in_batches(records, batch_size=5000)
+            print(f"[+] Google Sheets upload successful: {uploaded} rows.")
+        except Exception as exc:
+            print("[-] Google Sheets upload failed:")
+            print(exc)
+            print("[!] Local files are preserved:", local_filename, MASTER_FILE)
+    else:
+        print("\n[i] Google Sheets upload disabled: saved locally to CSV.")
 
     answer = input("\nRecord another trial? (y/n): ").strip().lower()
     return answer == "y"
@@ -979,14 +984,17 @@ def main():
     print("EMG channels: 3 (GPIO 34, 35, 32)")
     print("IMU channels: 6 (MPU6050 @ 100 Hz)")
 
-    print("\nChecking Google Sheets endpoint...")
-    online, message = check_google_endpoint()
+    if UPLOAD_TO_GOOGLE_SHEETS:
+        print("\nChecking Google Sheets endpoint...")
+        online, message = check_google_endpoint()
 
-    if online:
-        print("[+] Google Sheets ONLINE")
+        if online:
+            print("[+] Google Sheets ONLINE")
+        else:
+            print("[!] Google Sheets unavailable:", message)
+            print("[!] Local recording will still work.")
     else:
-        print("[!] Google Sheets unavailable:", message)
-        print("[!] Local recording will still work.")
+        print("\n[i] Local mode active: Google Sheets upload is disabled.")
 
     suggested_id = get_next_trial_id()
     print(f"\nNext suggested Trial_ID: {suggested_id}")

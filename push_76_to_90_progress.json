@@ -1,6 +1,21 @@
 {
-  "completed_trials": [],
-  "current_trial": 76,
+  "completed_trials": [
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89
+  ],
+  "current_trial": 90,
   "current_offset": 2500,
-  "total_rows_uploaded": 2500
+  "total_rows_uploaded": 237090
 }

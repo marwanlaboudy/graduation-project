@@ -19,3 +19,4 @@ __pycache__/
 *.backup.csv
 new new sample/wristband_master_trials.csv
 wristband_master_trials.csv
+clean trials/allclean_trials.csv

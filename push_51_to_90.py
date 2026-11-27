@@ -52,7 +52,7 @@ def check_endpoint():
             time.sleep(3)
     raise RuntimeError("Could not connect to Google Apps Script endpoint after 4 attempts.")
 
-def send_batch_with_retry(batch, max_retries=5, timeout=90):
+def send_batch_with_retry(batch, max_retries=10, timeout=120):
     body = json.dumps(batch).encode("utf-8")
     for attempt in range(1, max_retries + 1):
         try:
@@ -76,7 +76,7 @@ def send_batch_with_retry(batch, max_retries=5, timeout=90):
             print(f"    [!] Attempt {attempt}/{max_retries} failed: {exc}")
             if attempt == max_retries:
                 raise
-            time.sleep(attempt * 2)
+            time.sleep(min(attempt * 4, 30))
 
 def load_progress():
     if os.path.exists(PROGRESS_FILE):

@@ -28,6 +28,8 @@ TARGET_SAMPLE_RATE = 2000
 
 UPLOAD_TO_GOOGLE_SHEETS = False  # Disabled: trials are saved locally to CSV
 
+TRIALS_DIR = "trials"
+
 GOOGLE_SCRIPT_URL = (
     "https://script.google.com/macros/s/"
     "AKfycbyt6pNPfMxnHiz5Luosd8oFrZiklucMLHdayXJ2gUXPsP6RdlAp-HViLdwX-3ieBrOSfg/exec"
@@ -221,10 +223,12 @@ def upload_in_batches(records, batch_size=3000):
 def get_next_trial_id():
     existing_ids = []
 
-    for filename in os.listdir("."):
-        match = re.match(r"^trial_(\d+)\.csv$", filename, re.IGNORECASE)
-        if match:
-            existing_ids.append(int(match.group(1)))
+    for search_dir in [TRIALS_DIR, "."]:
+        if os.path.exists(search_dir):
+            for filename in os.listdir(search_dir):
+                match = re.match(r"^trial_(\d+)\.csv$", filename, re.IGNORECASE)
+                if match:
+                    existing_ids.append(int(match.group(1)))
 
     if os.path.exists(MASTER_FILE):
         try:
@@ -498,7 +502,8 @@ def serial_reader(
 # ==========================================================
 
 def save_trial(records, trial_id, diagnostics):
-    filename = f"trial_{trial_id}.csv"
+    os.makedirs(TRIALS_DIR, exist_ok=True)
+    filename = os.path.join(TRIALS_DIR, f"trial_{trial_id}.csv")
 
     with open(filename, "w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=HEADERS)
@@ -507,7 +512,7 @@ def save_trial(records, trial_id, diagnostics):
 
     print(f"[+] Trial backup saved: {filename}")
 
-    diag_filename = f"trial_{trial_id}_diagnostics.json"
+    diag_filename = os.path.join(TRIALS_DIR, f"trial_{trial_id}_diagnostics.json")
     with open(diag_filename, "w", encoding="utf-8") as file:
         json.dump(diagnostics, file, indent=2)
 
@@ -610,7 +615,8 @@ def plot_trial(records, trial_id, active_gesture=None):
                 ax.legend(loc="upper right")
                 ax.grid(True, linestyle=":", alpha=0.6)
                 plt.tight_layout()
-                fig_filename = f"trial_{trial_id}.png"
+                os.makedirs(TRIALS_DIR, exist_ok=True)
+                fig_filename = os.path.join(TRIALS_DIR, f"trial_{trial_id}.png")
                 plt.savefig(fig_filename, dpi=120)
                 print(f"[+] Trial plot saved: {fig_filename}")
                 plt.show()
@@ -672,7 +678,8 @@ def plot_trial(records, trial_id, active_gesture=None):
                 fontweight="bold",
             )
             plt.tight_layout()
-            fig_filename = f"trial_{trial_id}.png"
+            os.makedirs(TRIALS_DIR, exist_ok=True)
+            fig_filename = os.path.join(TRIALS_DIR, f"trial_{trial_id}.png")
             plt.savefig(fig_filename, dpi=120)
             print(f"[+] Trial plot saved: {fig_filename}")
             plt.show()
